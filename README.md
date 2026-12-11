@@ -1,3 +1,21 @@
+# AnySoftKeyboard Custom
+
+A small personal fork of [AnySoftKeyboard](https://github.com/AnySoftKeyboard/AnySoftKeyboard) (Apache-2.0, see `LICENSE`),
+based on the upstream release tag **1.13-r2**. All credit for the keyboard goes to the AnySoftKeyboard authors and contributors.
+
+What is different from upstream:
+
+- **Wide space bar.** In the default generic bottom row ("Regular", `ime/app/src/main/res/xml/ext_kbd_bottom_row_regular_with_voice.xml`)
+  the period and apostrophe keys to the right of the space bar are removed and the space bar fills their place (25% -> 45%).
+  Period and apostrophe (plus `" ( ) ; : - …`) are now long-press popups on the comma key. URL and e-mail input rows are unchanged.
+- **Installs beside the official app**: application id `com.menny.android.anysoftkeyboard.custom`, name "AnySoftKeyboard Custom"
+  (launcher shortcuts point at the new id).
+- **Restore picker** accepts backup files labeled `text/xml`, `application/xml`, `text/plain` or `application/octet-stream`,
+  so a backup made by the official app can be restored (Settings main screen > ⋮ menu > Restore).
+- CI: `.github/workflows/custom_build.yml` builds the unsigned release APK; upstream workflows only run in the AnySoftKeyboard org.
+
+---
+
 # AnySoftKeyboard&nbsp;[![Latest release](https://img.shields.io/github/release/AnySoftKeyboard/AnySoftKeyboard.svg)](https://github.com/AnySoftKeyboard/AnySoftKeyboard/releases)
 
 Discussions can be found on&nbsp;[💬&nbsp;GitHub](https://github.com/AnySoftKeyboard/AnySoftKeyboard/discussions)<br/>

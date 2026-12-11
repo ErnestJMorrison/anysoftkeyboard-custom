@@ -377,7 +377,19 @@ public class MainFragment extends Fragment {
         (dialog, which) -> {
           // https://developer.android.com/training/data-storage/shared/documents-files#java
           Intent dataToFileChooser = new Intent();
-          dataToFileChooser.setType("text/xml");
+          if (Intent.ACTION_OPEN_DOCUMENT.equals(intentAction)) {
+            // Custom build: a backup copied from another device/app (e.g. the official
+            // AnySoftKeyboard) may be labeled with a different XML MIME type by the
+            // document provider, so do not hide it in the picker.
+            dataToFileChooser.setType("*/*");
+            dataToFileChooser.putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                new String[] {
+                  "text/xml", "application/xml", "text/plain", "application/octet-stream"
+                });
+          } else {
+            dataToFileChooser.setType("text/xml");
+          }
           dataToFileChooser.addCategory(Intent.CATEGORY_OPENABLE);
           dataToFileChooser.putExtra(Intent.EXTRA_TITLE, GlobalPrefsBackup.GLOBAL_BACKUP_FILENAME);
           dataToFileChooser.setAction(intentAction);

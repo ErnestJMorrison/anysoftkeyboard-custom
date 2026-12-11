@@ -1,0 +1,44 @@
+---
+# AnySoftKeyboard Custom: builds the unsigned release APK of the IME app.
+# Signing happens offline; no secrets are used here.
+name: custom-build
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+env:
+  TERM: dumb
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  TMPDIR: "/tmp"
+jobs:
+  release-apk:
+    if: github.repository_owner != 'AnySoftKeyboard'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6.0.3
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-java@v5.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: android-actions/setup-android@v3.2.2
+        with:
+          cmdline-tools-version: 13114758
+      - name: Install NDK
+        run: echo "y" | sdkmanager "ndk;29.0.14206865"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: setup
+        run: ./scripts/ci/ci_setup.sh
+      - name: assemble release (unsigned)
+        # forceVersionBuildCount=10582 -> versionCode 8175 / versionName 1.13.8175
+        run: ./gradlew --stacktrace -PforceVersionBuildCount=10582 :ime:app:assembleRelease
+      - name: list outputs
+        run: find ime/app/build/outputs -name '*.apk' -exec ls -l {} \;
+      - uses: actions/upload-artifact@v6.0.0
+        with:
+          name: anysoftkeyboard-custom-release-unsigned
+          path: ime/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

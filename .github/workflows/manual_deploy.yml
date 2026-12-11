@@ -15,6 +15,7 @@ env:
   TERM: dumb
 jobs:
   request_manual_deployment:
+    if: github.repository_owner == 'AnySoftKeyboard'
     name: Request Manual Deployment
     runs-on: ubuntu-latest
     steps:

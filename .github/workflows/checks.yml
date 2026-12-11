@@ -19,6 +19,7 @@ env:
   TMPDIR: "/tmp"
 jobs:
   bazel:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.0.3
@@ -50,6 +51,7 @@ jobs:
           name: "job-name-${{ github.run_id }}"
           verbose: true
   static-checks:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -85,6 +87,7 @@ jobs:
           name: checks-reports
           path: collected_reports
   linters:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -139,6 +142,7 @@ jobs:
           name: linters-reports
           path: collected_reports
   tests:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -211,6 +215,7 @@ jobs:
           name: tests-build-logging-${{ matrix.shard_variant }}
           path: build/build-logging
   deploy-dry-run:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -292,7 +297,7 @@ jobs:
           path: outputs/apk
   all-green-requirement:
     needs: [static-checks, linters, tests, deploy-dry-run, bazel]
-    if: always()
+    if: github.repository_owner == 'AnySoftKeyboard' && (always())
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.0.3
@@ -307,7 +312,7 @@ jobs:
           cat "${{ runner.temp }}/needs_context.json"
           bazel run //js/check_all_green -- --github_event_file "${{ runner.temp }}/needs_context.json"
   deploy-request:
-    if: github.event_name == 'push'
+    if: github.repository_owner == 'AnySoftKeyboard' && (github.event_name == 'push')
     needs: [all-green-requirement]
     runs-on: ubuntu-24.04
     steps:
@@ -319,7 +324,7 @@ jobs:
           refname: ${{ github.ref_name }}
           deploy_mode: force_new
   merge-to-main:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release-branch-')
+    if: github.repository_owner == 'AnySoftKeyboard' && (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release-branch-'))
     needs: [all-green-requirement]
     runs-on: ubuntu-24.04
     steps:

@@ -8,6 +8,7 @@ env:
   TERM: dumb
 jobs:
   deploy:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
@@ -101,7 +102,7 @@ jobs:
     name: Post-Deployment Actions
     needs: deploy
     runs-on: ubuntu-24.04
-    if: success() && startsWith(needs.deploy.outputs.deployment_environment, 'imeProduction_production_')
+    if: github.repository_owner == 'AnySoftKeyboard' && (success() && startsWith(needs.deploy.outputs.deployment_environment, 'imeProduction_production_'))
     env:
       GH_TOKEN: ${{ secrets.BOT_MASTER_RW_GITHUB_TOKEN }}
     steps:

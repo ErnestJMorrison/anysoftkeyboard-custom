@@ -12,6 +12,7 @@ env:
   TMPDIR: "/tmp"
 jobs:
   contributors-md-update:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6.0.3

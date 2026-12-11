@@ -7,6 +7,7 @@ on:
       - '**/res/values*/strings.xml'
 jobs:
   localization-review:
+    if: github.repository_owner == 'AnySoftKeyboard'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
