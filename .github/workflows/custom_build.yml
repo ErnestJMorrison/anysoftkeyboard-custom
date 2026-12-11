@@ -31,7 +31,11 @@ jobs:
           echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
           SDKM="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          echo "y" | "$SDKM" "ndk;29.0.14206865"
+          # ndk;29.0.14206865 = the jni dictionary modules' ndkVersion (sideBySideNdkVersion).
+          # ndk;28.2.13676358 = AGP 9.3.2's default NDK, which :ime:app (no ndkVersion of its own) uses
+          # for stripReleaseDebugSymbols. Without it AGP packages the .so files unstripped (~2x APK size).
+          "$SDKM" --install "ndk;29.0.14206865" "ndk;28.2.13676358"
+          ls -1 "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk"
       - uses: gradle/actions/setup-gradle@v5
       - name: setup
         run: ./scripts/ci/ci_setup.sh
@@ -40,8 +44,38 @@ jobs:
         run: ./gradlew --stacktrace -PforceVersionBuildCount=10582 :ime:app:assembleRelease
       - name: list outputs
         run: find ime/app/build/outputs -name '*.apk' -exec ls -l {} \;
+      - name: verify native libs are stripped (fallback strip), zipalign
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK="$(ls ime/app/build/outputs/apk/release/*-unsigned.apk | head -1)"
+          W="$(mktemp -d)"; unzip -q "$APK" 'lib/*' -d "$W"
+          unstripped=0
+          for so in "$W"/lib/*/*.so; do
+            if "$NDK/llvm-readelf" -S "$so" > "$W/sec.txt" && grep -q '\.debug_' "$W/sec.txt"; then echo "UNSTRIPPED: $so"; unstripped=1; fi
+          done
+          if [ "$unstripped" = 1 ]; then
+            echo "AGP did not strip; stripping with llvm-strip --strip-unneeded and repackaging"
+            for so in "$W"/lib/*/*.so; do "$NDK/llvm-strip" --strip-unneeded "$so"; done
+            APK_ABS="$(readlink -f "$APK")"
+            (cd "$W" && zip -q -0 -X "$APK_ABS" lib/*/*.so)
+          fi
+          for so in "$W"/lib/*/*.so; do
+            "$NDK/llvm-readelf" --dyn-syms "$so" > "$W/dyn.txt"
+            n=$(grep -c ' Java_\| JNI_OnLoad' "$W/dyn.txt" || true)
+            echo "$(stat -c %s "$so") $so jni_syms=$n"; [ "$n" -gt 0 ] || { echo "no JNI dynamic symbols in $so"; exit 1; }
+            "$NDK/llvm-readelf" -S "$so" > "$W/sec.txt"
+            if grep -q '\.debug_' "$W/sec.txt"; then echo "still unstripped: $so"; exit 1; fi
+          done
+          mkdir -p ime/app/build/outputs/apk/aligned
+          "$BT/zipalign" -f -P 16 4 "$APK" ime/app/build/outputs/apk/aligned/app-release-unsigned-aligned.apk
+          "$BT/zipalign" -c -P 16 4 ime/app/build/outputs/apk/aligned/app-release-unsigned-aligned.apk
+          ls -l ime/app/build/outputs/apk/aligned/
       - uses: actions/upload-artifact@v6.0.0
         with:
           name: anysoftkeyboard-custom-release-unsigned
-          path: ime/app/build/outputs/apk/release/*.apk
+          path: |
+            ime/app/build/outputs/apk/release/*.apk
+            ime/app/build/outputs/apk/aligned/*.apk
           if-no-files-found: error
