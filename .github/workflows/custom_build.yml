@@ -24,11 +24,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: android-actions/setup-android@v3.2.2
-        with:
-          cmdline-tools-version: 13114758
-      - name: Install NDK
-        run: echo "y" | sdkmanager "ndk;29.0.14206865"
+      # The runner image already ships the Android SDK + cmdline-tools; android-actions/setup-android
+      # fails on it (it tries to install the removed 'tools' package), so use the preinstalled sdkmanager.
+      - name: Android SDK + NDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          SDKM="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          echo "y" | "$SDKM" "ndk;29.0.14206865"
       - uses: gradle/actions/setup-gradle@v5
       - name: setup
         run: ./scripts/ci/ci_setup.sh
